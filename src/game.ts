@@ -155,7 +155,7 @@ export function addTask(state: AppState, title: string): StateChange {
   };
 
   return {
-    state: { ...state, tasks: [...state.tasks, task] },
+    state: { ...state, tasks: [task, ...state.tasks] },
     event: { tone: "good", message: "Task added." },
   };
 }

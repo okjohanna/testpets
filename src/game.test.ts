@@ -123,8 +123,16 @@ describe("tasks", () => {
     const result = addTask(state, "Last slot");
 
     expect(result.state.tasks).toHaveLength(MAX_TASKS);
-    expect(result.state.tasks[MAX_TASKS - 1].title).toBe("Last slot");
+    expect(result.state.tasks[0].title).toBe("Last slot");
     expect(result.event.tone).toBe("good");
+  });
+
+  it("adds new tasks at the top by default", () => {
+    let state = createInitialState();
+    state = addTask(state, "Older").state;
+    state = addTask(state, "Newer").state;
+
+    expect(state.tasks.map((t) => t.title)).toEqual(["Newer", "Older"]);
   });
 
   it("accepts a new task after a delete frees a slot", () => {
