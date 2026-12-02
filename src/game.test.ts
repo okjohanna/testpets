@@ -5,6 +5,7 @@ import {
   createInitialState,
   deactivatePet,
   deleteTask,
+  editTask,
   MAX_TASKS,
   moveTask,
   normalizeState,
@@ -170,6 +171,68 @@ describe("tasks", () => {
     const result = moveTask(state, "a", "c");
 
     expect(result.state.tasks.map((t) => t.id)).toEqual(["b", "c", "a"]);
+  });
+});
+
+describe("editing a task", () => {
+  it("updates the title and trims whitespace", () => {
+    const state = stateWith({ tasks: [task("a", { title: "Old" })] });
+
+    const result = editTask(state, "a", "  New title  ");
+
+    expect(result.state.tasks[0].title).toBe("New title");
+    expect(result.event.tone).toBe("good");
+  });
+
+  it("rejects an empty title", () => {
+    const state = stateWith({ tasks: [task("a", { title: "Keep me" })] });
+
+    const result = editTask(state, "a", "   ");
+
+    expect(result.state).toBe(state);
+    expect(result.state.tasks[0].title).toBe("Keep me");
+    expect(result.event.tone).toBe("bad");
+  });
+
+  it("rejects an unknown task", () => {
+    const state = stateWith({ tasks: [task("a")] });
+
+    const result = editTask(state, "missing", "New");
+
+    expect(result.state).toBe(state);
+    expect(result.event.tone).toBe("bad");
+  });
+
+  it("leaves done, rewarded, coins, and order alone", () => {
+    const state = stateWith({
+      coins: 15,
+      tasks: [
+        task("a", { title: "First", done: true, rewarded: true, createdAt: 7 }),
+        task("b", { title: "Second" }),
+      ],
+    });
+
+    const result = editTask(state, "a", "Renamed");
+
+    expect(result.state.coins).toBe(15);
+    expect(result.state.tasks.map((t) => t.id)).toEqual(["a", "b"]);
+    expect(result.state.tasks[0]).toMatchObject({
+      id: "a",
+      title: "Renamed",
+      done: true,
+      rewarded: true,
+      createdAt: 7,
+    });
+    expect(result.state.tasks[1].title).toBe("Second");
+  });
+
+  it("reports no change when the title is the same", () => {
+    const state = stateWith({ tasks: [task("a", { title: "Same" })] });
+
+    const result = editTask(state, "a", " Same ");
+
+    expect(result.state).toBe(state);
+    expect(result.event.tone).toBe("info");
   });
 });
 

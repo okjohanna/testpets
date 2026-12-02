@@ -3,6 +3,7 @@ import {
   createInitialState,
   deactivatePet,
   deleteTask,
+  editTask,
   moveTask,
   pickActivePet,
   toggleTask,
@@ -84,6 +85,7 @@ async function boot(): Promise<void> {
     onAddTask: (title) => run(addTask(state, title)),
     onToggleTask: (taskId) => run(toggleTask(state, taskId)),
     onDeleteTask: (taskId) => run(deleteTask(state, taskId)),
+    onEditTask: (taskId, title) => run(editTask(state, taskId, title)),
     onReorderTask: (draggedId, targetId) => {
       // Reordering is quiet - no toast, the list moving is the feedback.
       state = moveTask(state, draggedId, targetId).state;

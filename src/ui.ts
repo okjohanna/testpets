@@ -27,6 +27,7 @@ export interface UiHandlers {
   onAddTask: (title: string) => void;
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
+  onEditTask: (taskId: string, title: string) => void;
   onReorderTask: (draggedId: string, targetId: string) => void;
   onUnlockPet: (petId: PetId) => void;
   onPickActivePet: (petId: PetId) => void;
@@ -43,6 +44,12 @@ let draggedId: string | null = null;
 
 /** The task the dragged task would be dropped on. */
 let dropTarget: HTMLElement | null = null;
+
+/** The task whose title is being edited inline, if any. */
+let editingId: string | null = null;
+
+/** Last state rendered, so view-only interactions can redraw the list. */
+let lastState: AppState | null = null;
 
 /**
  * Escape text before putting it into HTML.
@@ -71,6 +78,21 @@ function mustFind<T extends Element>(selector: string): T {
 
 /** One line on the to-do page. */
 function taskItem(task: Task): string {
+  const editing = editingId === task.id;
+
+  if (editing) {
+    return `
+    <li class="task${task.done ? " is-done" : ""} is-editing" draggable="false" data-task-id="${task.id}">
+      <div class="task-main">
+        <input type="checkbox" data-role="toggle" ${task.done ? "checked" : ""} aria-label="Toggle task" />
+        <input class="task-edit-input" data-role="edit-input" type="text" value="${escapeHtml(task.title)}" aria-label="Edit task title" maxlength="200" />
+      </div>
+      <span class="task-reward" title="Coins for finishing this task">+${COINS_PER_TASK}</span>
+      <button type="button" class="task-edit" data-role="edit" aria-label="Edit task" aria-pressed="true">&#9998;</button>
+      <button type="button" class="task-delete" data-role="delete" aria-label="Delete task">&#10005;</button>
+    </li>`;
+  }
+
   return `
     <li class="task${task.done ? " is-done" : ""}" draggable="true" data-task-id="${task.id}">
       <label class="task-main">
@@ -78,6 +100,7 @@ function taskItem(task: Task): string {
         <span class="task-title">${escapeHtml(task.title)}</span>
       </label>
       <span class="task-reward" title="Coins for finishing this task">+${COINS_PER_TASK}</span>
+      <button type="button" class="task-edit" data-role="edit" aria-label="Edit task">&#9998;</button>
       <button type="button" class="task-delete" data-role="delete" aria-label="Delete task">&#10005;</button>
     </li>`;
 }
@@ -133,6 +156,7 @@ function updatePageCount(page: Page, itemCount: number, pageSize: number): numbe
 
 /** Draw the whole UI from the given state. */
 export function render(state: AppState, page: Page): void {
+  lastState = state;
   currentPage = page;
 
   mustFind<HTMLImageElement>("#gadget-shell").src = gadgetShell;
@@ -162,6 +186,12 @@ export function render(state: AppState, page: Page): void {
     .map(taskItem)
     .join("");
   mustFind<HTMLElement>("#empty-tasks").hidden = state.tasks.length > 0;
+
+  const editInput = document.querySelector<HTMLInputElement>("[data-role='edit-input']");
+  if (editInput) {
+    editInput.focus();
+    editInput.select();
+  }
 
   document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
     const active = button.dataset.page === page;
@@ -229,6 +259,7 @@ export function bindEvents(handlers: UiHandlers): void {
     button.addEventListener("click", () => {
       const nextPage = button.dataset.page;
       if (nextPage === "tasks" || nextPage === "shop" || nextPage === "pets") {
+        editingId = null;
         handlers.onPageChange(nextPage);
       }
     });
@@ -236,11 +267,13 @@ export function bindEvents(handlers: UiHandlers): void {
 
   mustFind<HTMLButtonElement>("#previous-page").addEventListener("click", () => {
     if (pageIndices[currentPage] === 0) return;
+    editingId = null;
     pageIndices[currentPage] -= 1;
     handlers.onPageChange(currentPage);
   });
   mustFind<HTMLButtonElement>("#next-page").addEventListener("click", () => {
     if (pageIndices[currentPage] >= pageCounts[currentPage] - 1) return;
+    editingId = null;
     pageIndices[currentPage] += 1;
     handlers.onPageChange(currentPage);
   });
@@ -283,15 +316,84 @@ export function bindEvents(handlers: UiHandlers): void {
     if (target.dataset.role !== "toggle") return;
     const item = target.closest<HTMLElement>("[data-task-id]");
     if (!item) return;
-    handlers.onToggleTask(item.dataset.taskId!);
+    const taskId = item.dataset.taskId!;
+    if (editingId === taskId) editingId = null;
+    handlers.onToggleTask(taskId);
   });
+
+  let editFinishing = false;
+
+  const cancelEdit = (): void => {
+    if (editFinishing) return;
+    editFinishing = true;
+    editingId = null;
+    if (lastState) render(lastState, currentPage);
+    editFinishing = false;
+  };
+
+  const commitEdit = (input: HTMLInputElement): void => {
+    if (editFinishing) return;
+    const item = input.closest<HTMLElement>("[data-task-id]");
+    const taskId = item?.dataset.taskId;
+    if (!taskId || editingId !== taskId) return;
+    editFinishing = true;
+    editingId = null;
+    handlers.onEditTask(taskId, input.value);
+    editFinishing = false;
+  };
 
   list.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    if (target.dataset.role !== "delete") return;
     const item = target.closest<HTMLElement>("[data-task-id]");
     if (!item) return;
-    handlers.onDeleteTask(item.dataset.taskId!);
+    const taskId = item.dataset.taskId!;
+
+    if (target.closest("[data-role='delete']")) {
+      if (editingId === taskId) editingId = null;
+      handlers.onDeleteTask(taskId);
+      return;
+    }
+
+    if (target.closest("[data-role='edit']")) {
+      // Blur may fire before click; let blur/commit settle via editFinishing guard.
+      if (editFinishing) return;
+      editingId = editingId === taskId ? null : taskId;
+      if (lastState) render(lastState, currentPage);
+    }
+  });
+
+  list.addEventListener("keydown", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.role !== "edit-input") return;
+    if (!(target instanceof HTMLInputElement)) return;
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commitEdit(target);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancelEdit();
+    }
+  });
+
+  list.addEventListener("focusout", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.role !== "edit-input") return;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (editFinishing) return;
+
+    const item = target.closest<HTMLElement>("[data-task-id]");
+    const taskId = item?.dataset.taskId;
+    if (!taskId || editingId !== taskId) return;
+
+    // Defer so button clicks (edit/delete/toggle) can handle the action first.
+    window.setTimeout(() => {
+      if (editFinishing || editingId !== taskId) return;
+      const input = list.querySelector<HTMLInputElement>(
+        `[data-task-id="${taskId}"] [data-role='edit-input']`,
+      );
+      if (input) commitEdit(input);
+    }, 0);
   });
 
   // Drag and drop, so the player can put the tasks in the order they want.

@@ -216,6 +216,37 @@ export function deleteTask(state: AppState, taskId: string): StateChange {
   };
 }
 
+/** Change a task's title without touching its done/rewarded state. */
+export function editTask(
+  state: AppState,
+  taskId: string,
+  title: string,
+): StateChange {
+  const trimmed = title.trim();
+  if (trimmed === "") {
+    return { state, event: { tone: "bad", message: "Give the task a name." } };
+  }
+
+  const task = state.tasks.find((t) => t.id === taskId);
+  if (!task) {
+    return { state, event: { tone: "bad", message: "No such task." } };
+  }
+
+  if (task.title === trimmed) {
+    return { state, event: { tone: "info", message: "Task unchanged." } };
+  }
+
+  return {
+    state: {
+      ...state,
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, title: trimmed } : t,
+      ),
+    },
+    event: { tone: "good", message: "Task updated." },
+  };
+}
+
 /**
  * Move a task to the slot another task is in.
  *

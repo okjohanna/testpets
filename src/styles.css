@@ -224,6 +224,10 @@ h3 {
   background: var(--accent-soft);
 }
 
+.task.is-editing .task-main {
+  cursor: default;
+}
+
 .task-main {
   display: flex;
   flex: 1;
@@ -253,6 +257,7 @@ h3 {
   font-weight: 600;
 }
 
+.task-edit,
 .task-delete {
   flex: none;
   width: 14px;
@@ -266,9 +271,28 @@ h3 {
   line-height: 1;
 }
 
+.task-edit:hover,
+.task-edit[aria-pressed="true"] {
+  background: #eef3d8;
+  color: #6d8148;
+}
+
 .task-delete:hover {
   background: #fbe6e4;
   color: var(--bad);
+}
+
+.task-edit-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+  border: 1px solid #b8c987;
+  border-radius: 2px;
+  background: #fffdf2;
+  color: var(--ink);
+  font: inherit;
+  font-size: 9px;
+  line-height: 1.2;
 }
 
 input[type="checkbox"] {
