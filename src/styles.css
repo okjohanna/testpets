@@ -1,6 +1,6 @@
 :root {
   --ink: #6d8148;
-  --ink-soft: #869c77;
+  --ink-soft: #7a656c;
   --accent: #6d4859;
   --accent-soft: #e7ecff;
   --good: #959d1f;
@@ -25,11 +25,11 @@ body {
   margin: 0;
   overflow: hidden;
   background: transparent;
-  color: #cfdfac;
+  color: #9b5e61;
   text-shadow: 
-    0 0 2px #becaa5,
-    0 0 4px rgba(146, 184, 75, 0.8),
-    0 0 15px rgba(118, 153, 78, 0.308);
+    0 0 2px #d6a5b9,
+    0 0 4px rgba(190, 127, 146, 0.8),
+    0 0 15px rgba(175, 153, 161, 0.308);
   font-family: "VT323", monospace;
   font-size: 18px;
   line-height: 1.3;
@@ -39,11 +39,11 @@ body {
 h1,
 h2,
 h3 {
-  color: #606b49;
+  color: #9b666f;
   text-shadow: 
-    0 0 2px #becaa5,
-    0 0 4px rgba(146, 184, 75, 0.8),
-    0 0 15px rgba(118, 153, 78, 0.308);
+    0 0 2px #d6a5b9,
+    0 0 4px rgba(190, 127, 146, 0.8),
+    0 0 15px rgba(175, 153, 161, 0.308);
   filter: drop-shadow(0 0 8px rgba(195, 212, 159, 0.664));
 }
 
@@ -132,7 +132,7 @@ h3 {
   align-items: center;
   gap: 3px;
   padding-right: 20px;
-  color: #606b49;
+  color: #5f8115;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -176,26 +176,28 @@ h3 {
   min-width: 0;
   padding: 1px 1px;
   border: 0px solid #d8c0c5;
-  background: #d8c0c5;
-  color: #606b49;
+  border-radius: 3px;
+  background: #ebd3d9;
+  margin-bottom: 3px;
+  color: #a5839a;
   text-shadow:
     0 0 2px #cfdfac,
-    0 0 6px rgba(146, 184, 75, 0.95),
-    0 0 14px rgba(118, 153, 78, 0.8);
+    0 0 6px rgba(173, 206, 113, 0.95),
+    0 0 14px rgba(177, 204, 146, 0.8);
   font: inherit;
   font-size: 10px;
 }
 
 .task-form input::placeholder {
-  color: #606b49;
+  color: #a5839a;
 }
 
 .task-form button {
   width: 14px;
   height: 14px;
-  padding: 0;
+  padding: 0 0 0 1px;
   font-size: 13px;
-  line-height: 1;
+  line-height: 0.8;
 }
 
 .task-list {
@@ -453,11 +455,11 @@ input[type="checkbox"] {
   top: 50%;
   left: 50%;
   z-index: 1;
-  color: #c3d897;
+  color: #f5bad5;
   text-shadow:
-    0 0 2px #cfdfac,
-    0 0 6px rgba(146, 184, 75, 0.95),
-    0 0 14px rgba(118, 153, 78, 0.8);
+    0 0 2px #9c5d6d,
+    0 0 6px rgb(99, 50, 69),
+    0 0 14px rgb(250, 52, 101);
   pointer-events: none;
 }
 
